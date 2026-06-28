@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% block title %}Jadwal Penjemputan{% endblock %}
+
+{% block content %}
+<div class="page-inner">
+  <div class="page-header">
+    <h1 class="page-title">Jadwal Penjemputan</h1>
+    <p class="page-sub">Kelola dan pantau pengambilan sampah Anda.</p>
+  </div>
+
+  <button class="btn btn--primary btn--full btn--lg" onclick="document.getElementById('pickupModal').style.display='flex'" style="margin-bottom:20px">
+    ⊕ Request Pickup
+  </button>
+
+  <!-- Mini Calendar -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="calendar-header">
+      <div class="calendar-month" id="calMonth"></div>
+      <div class="calendar-nav">
+        <button onclick="changeMonth(-1)">‹</button>
+        <button onclick="changeMonth(1)">›</button>
+      </div>
+    </div>
+    <div class="calendar-days" id="calDays"></div>
+  </div>
+
+  <!-- Upcoming Schedules -->
+  <h2 class="section-title">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:6px">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+      <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>
+    Jadwal Mendatang
+  </h2>
+
+  {% if upcoming %}
+    {% for pickup in upcoming %}
+    <div class="card schedule-card">
+      <div class="schedule-card__top">
+        <span class="schedule-time">{{ pickup.pickup_time }}</span>
+        <span class="text-muted small">
+          {% if pickup.pickup_date == today %}WIB, Hari Ini{% else %}{{ pickup.pickup_date.strftime('%d %b %Y') }}{% endif %}
+        </span>
+        <span class="badge badge--{{ 'ai' if pickup.status == 'terjadwal' else 'stable' }}">{{ pickup.status_label() }}</span>
+      </div>
+      <hr class="divider" />
+      <div class="schedule-card__body">
+        <div class="schedule-team">
+          {{ pickup.team_name }}
+          <button class="icon-btn">⋮</button>
+        </div>
+        {% if pickup.location %}
+        <div class="schedule-location">📍 {{ pickup.location }}</div>
+        {% endif %}
+        {% if pickup.bin_list() %}
+        <div class="schedule-bins">
+          {% for b in pickup.bin_list() %}
+          <span class="chip">🗑️ Bin ID: {{ b }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="schedule-card__footer">
+          <div class="avatar-placeholder">+2</div>
+          {% if pickup.status == 'terjadwal' %}
+          <a href="#" class="btn-link btn-link--green">Lacak Lokasi ➤</a>
+          {% else %}
+          <form method="POST" action="{{ url_for('schedule.cancel_pickup', schedule_id=pickup.id) }}" style="display:inline">
+            <button class="btn-link text-danger">Batalkan</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="empty-state">
+    <span style="font-size:40px">📅</span>
+    <p>Belum ada jadwal penjemputan mendatang.</p>
+    <button class="btn btn--primary btn--sm" onclick="document.getElementById('pickupModal').style.display='flex'">Request Pickup</button>
+  </div>
+  {% endif %}
+
+  <!-- Pickup Map placeholder -->
+  <div class="card" style="margin-top:16px">
+    <h3 class="card-title">Peta Penjemputan</h3>
+    <div class="map-placeholder">
+      <div class="map-placeholder__content">
+        🗺️
+        <span>Kurir sedang menuju lokasi Anda dari Bank Sampah Hijau. Estimasi tiba dalam 12 menit.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Summary -->
+  <div class="card card--dark" style="margin-top:16px">
+    <h3 class="deploy-card__title">Ringkasan Bulan Ini</h3>
+    <div class="monthly-stats">
+      <div class="monthly-stat-row">
+        <span>Total Berat</span>
+        <strong>{{ total_weight }} kg</strong>
+      </div>
+      <div class="progress-bar" style="margin:8px 0">
+        <div class="progress-bar__fill" style="width:{{ (total_weight/200*100)|int }}%; background:#34d399"></div>
+      </div>
+      <div class="monthly-stat-row text-muted small">
+        <span>Target: 200 kg</span>
+        <span>{{ (total_weight/200*100)|int }}% Tercapai</span>
+      </div>
+    </div>
+    <div class="monthly-count-row">
+      <div class="monthly-count">
+        <strong>{{ done_count }}</strong>
+        <span>Selesai</span>
+      </div>
+      <div class="monthly-count">
+        <strong>{{ pending_count }}</strong>
+        <span>Mendatang</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="page-footer">© 2024 EcoTrace Systems. Efficiency Redefined.</footer>
+</div>
+
+<!-- Request Pickup Modal -->
+<div class="modal-overlay" id="pickupModal" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div class="modal__header">
+      <h3>Request Pickup</h3>
+      <button class="modal__close" onclick="document.getElementById('pickupModal').style.display='none'">×</button>
+    </div>
+    <form method="POST" action="{{ url_for('schedule.request_pickup') }}" class="auth-form">
+      <div class="form-group">
+        <label class="form-label">Waktu Pickup</label>
+        <input type="time" name="pickup_time" class="form-input" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tanggal Pickup</label>
+        <input type="date" name="pickup_date" class="form-input" required
+               min="{{ today.strftime('%Y-%m-%d') }}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tim Penjemputan</label>
+        <input type="text" name="team_name" class="form-input" placeholder="Bank Sampah Hijau" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Lokasi</label>
+        <input type="text" name="location" class="form-input" placeholder="Alamat penjemputan" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bin ID (pisahkan dengan koma)</label>
+        <input type="text" name="bin_ids" class="form-input" placeholder="BIN-001, BIN-002" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catatan</label>
+        <textarea name="notes" class="form-input" rows="2" placeholder="Instruksi tambahan..."></textarea>
+      </div>
+      <button type="submit" class="btn btn--primary btn--full">Kirim Permintaan 🚛</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let currentDate = new Date();
+
+function changeMonth(dir) {
+  currentDate.setMonth(currentDate.getMonth() + dir);
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const days = ['Sen','Sel','Rab','Kam','Jum'];
+  const today = new Date();
+
+  document.getElementById('calMonth').textContent = `${months[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+
+  const container = document.getElementById('calDays');
+  container.innerHTML = '';
+
+  // Show Mon-Fri of current week
+  const dayOfWeek = today.getDay(); // 0=Sun
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+
+  days.forEach((name, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const isToday = d.toDateString() === today.toDateString();
+    const el = document.createElement('div');
+    el.className = 'cal-day' + (isToday ? ' cal-day--active' : '');
+    el.innerHTML = `<span class="cal-day-name">${name}</span><span class="cal-day-num">${d.getDate()}</span>`;
+    container.appendChild(el);
+  });
+}
+
+renderCalendar();
+</script>
+{% endblock %}

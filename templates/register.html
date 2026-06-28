@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Daftar{% endblock %}
+{% block main_class %}auth-page{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+  <div class="auth-logo">
+    <span style="font-size:40px">🌿</span>
+    <h1 class="auth-brand">EcoTrace</h1>
+  </div>
+
+  <div class="card auth-card">
+    <h2 class="auth-heading">Buat Akun Baru 🌿</h2>
+    <p class="auth-sub">Bergabunglah dengan ekosistem pengelolaan limbah cerdas.</p>
+
+    <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form">
+      <div class="form-group">
+        <label class="form-label">Nama Kafe / Bisnis</label>
+        <div class="input-wrapper">
+          <svg class="input-icon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <input type="text" name="cafe_name" class="form-input" placeholder="Kafe Hijau Nusantara" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email Bisnis</label>
+        <div class="input-wrapper">
+          <svg class="input-icon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+          <input type="email" name="email" class="form-input" placeholder="nama@kafeanda.com" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Kata Sandi</label>
+        <div class="input-wrapper">
+          <svg class="input-icon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <input type="password" name="password" class="form-input" placeholder="Minimal 8 karakter" required minlength="8" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Konfirmasi Kata Sandi</label>
+        <div class="input-wrapper">
+          <svg class="input-icon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <input type="password" name="confirm_password" class="form-input" placeholder="Ulangi kata sandi" required minlength="8" />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn--primary btn--full btn--lg">
+        Daftar Sekarang 🌿
+      </button>
+    </form>
+  </div>
+
+  <p class="auth-footer">
+    Sudah punya akun?
+    <a href="{{ url_for('auth.login') }}" class="form-link">Masuk Sekarang</a>
+  </p>
+
+  <div class="auth-links">
+    <a href="#">Bantuan</a>
+    <a href="#">Privasi</a>
+    <span>🌐 Indonesia</span>
+  </div>
+</div>
+{% endblock %}

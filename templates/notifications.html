@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Notifikasi{% endblock %}
+
+{% block content %}
+<div class="page-inner">
+  <div class="page-header">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <h1 class="page-title">Notifikasi</h1>
+        <p class="page-sub">Pembaruan terbaru dari sistem EcoTrace Anda.</p>
+      </div>
+      <form method="POST" action="{{ url_for('notifications.mark_all_read') }}">
+        <button class="btn-link btn-link--green" style="font-size:13px">Tandai Semua Dibaca</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Filter tabs -->
+  <div class="tabs scroll-tabs">
+    {% for f, label in [('semua','Semua'),('kritis','Kritis'),('jadwal','Jadwal'),('laporan','Laporan')] %}
+    <a href="?filter={{ f }}" class="tab {% if filter_type == f %}tab--active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  {% if terbaru %}
+  <h2 class="section-title">Terbaru</h2>
+  {% for notif in terbaru %}
+  <div class="card notif-card {% if not notif.is_read %}notif-card--unread{% endif %}" data-id="{{ notif.id }}">
+    <div class="notif-card__header">
+      <div class="notif-icon notif-icon--{{ notif.notif_type }}">
+        {% if notif.notif_type == 'critical' %}🗑️
+        {% elif notif.notif_type == 'jadwal' %}🚛
+        {% elif notif.notif_type == 'laporan' %}📊
+        {% else %}✅{% endif %}
+      </div>
+      <div class="notif-body">
+        <div class="notif-title-row">
+          <strong class="notif-title">{{ notif.title }}</strong>
+          <span class="notif-time text-muted small">{{ notif.time_ago() }}</span>
+        </div>
+        <p class="notif-message">{{ notif.message }}</p>
+        {% if notif.action_url and notif.action_label %}
+        <div class="notif-actions">
+          <a href="{{ notif.action_url }}" class="btn btn--primary btn--sm">{{ notif.action_label }}</a>
+          {% if notif.notif_type == 'critical' %}
+          <a href="{{ url_for('bins.list_bins') }}" class="btn btn--outline btn--sm">Detail</a>
+          {% endif %}
+        </div>
+        {% elif notif.action_url %}
+        <a href="{{ notif.action_url }}" class="btn-link btn-link--green" style="font-size:13px">Lihat Laporan →</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if kemarin %}
+  <h2 class="section-title">Kemarin</h2>
+  {% for notif in kemarin %}
+  <div class="card notif-card {% if not notif.is_read %}notif-card--unread{% endif %}" data-id="{{ notif.id }}">
+    <div class="notif-card__header">
+      <div class="notif-icon notif-icon--{{ notif.notif_type }}">
+        {% if notif.notif_type == 'critical' %}🗑️
+        {% elif notif.notif_type == 'jadwal' %}🚛
+        {% elif notif.notif_type == 'laporan' %}📊
+        {% else %}✅{% endif %}
+      </div>
+      <div class="notif-body">
+        <div class="notif-title-row">
+          <strong class="notif-title">{{ notif.title }}</strong>
+          <span class="notif-time text-muted small">{{ notif.time_ago() }}</span>
+        </div>
+        <p class="notif-message">{{ notif.message }}</p>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if not terbaru and not kemarin %}
+  <div class="empty-state">
+    <span style="font-size:48px">🔔</span>
+    <p>Belum ada notifikasi.</p>
+  </div>
+  {% endif %}
+
+  <footer class="page-footer">© 2024 EcoTrace Systems. Efficiency Redefined.</footer>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Mark notifications as read when clicked
+document.querySelectorAll('.notif-card').forEach(card => {
+  card.addEventListener('click', function() {
+    const id = this.dataset.id;
+    this.classList.remove('notif-card--unread');
+    fetch(`/notifications/${id}/read`, { method: 'POST' });
+  });
+});
+</script>
+{% endblock %}

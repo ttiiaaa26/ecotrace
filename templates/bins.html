@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Smart Bins{% endblock %}
+
+{% block content %}
+<div class="page-inner">
+  <div class="page-header">
+    <h1 class="page-title">Smart Bins</h1>
+    <p class="page-sub">Kelola dan daftarkan sensor bin Anda.</p>
+  </div>
+
+  <!-- Register new bin form -->
+  <div class="card card--dark deploy-card" style="margin-bottom:20px">
+    <h3 class="deploy-card__title">Deploy New Smart Bin</h3>
+    <p class="deploy-card__sub">Tambahkan node sensor baru ke sistem EcoTrace Anda.</p>
+    <button class="btn btn--green btn--full" onclick="document.getElementById('registerModal').style.display='flex'">
+      ⊕ Register Bin
+    </button>
+  </div>
+
+  <!-- Bins list -->
+  <div class="bin-list">
+    {% for bin in bins %}
+    <div class="card bin-card">
+      <div class="bin-card__header">
+        <div class="bin-card__id-block">
+          <div class="bin-icon">
+            {% if bin.icon == 'leaf' %}🌿{% elif bin.icon == 'recycle' %}♻️{% elif bin.icon == 'file' %}📄{% elif bin.icon == 'glass' %}🍶{% elif bin.icon == 'warning' %}⚠️{% else %}🗑️{% endif %}
+          </div>
+          <div>
+            <div class="bin-card__id">{{ bin.bin_id }}</div>
+            <div class="bin-card__name">{{ bin.waste_type }}</div>
+          </div>
+        </div>
+        <div class="badge badge--{{ bin.status_color() }}">{{ bin.status_label() }}</div>
+      </div>
+
+      {% if bin.status != 'offline' %}
+      <div class="bin-card__capacity">
+        <span class="bin-card__cap-label">Kapasitas</span>
+        <span class="bin-card__cap-value" style="color:{{ bin.bar_color() }}">{{ bin.capacity_percent }}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-bar__fill" style="width:{{ bin.capacity_percent }}%; background:{{ bin.bar_color() }}"></div>
+      </div>
+      {% else %}
+      <p class="text-danger small" style="margin:8px 0">⚠️ Sensor terputus. Periksa koneksi perangkat.</p>
+      {% endif %}
+
+      <div class="bin-card__footer" style="margin-top:12px">
+        <span class="text-muted small">{{ bin.location or 'Lokasi tidak diset' }}</span>
+        <form method="POST" action="{{ url_for('bins.update_bin', bin_db_id=bin.id) }}" style="display:flex;gap:8px">
+          <input type="hidden" name="status" value="{{ 'active' if bin.status == 'offline' else bin.status }}" />
+          <button type="submit" class="btn btn--outline btn--sm">Sync</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <footer class="page-footer">© 2024 EcoTrace Systems. Efficiency Redefined.</footer>
+</div>
+
+<!-- Register Bin Modal -->
+<div class="modal-overlay" id="registerModal" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div class="modal__header">
+      <h3>Register Smart Bin</h3>
+      <button class="modal__close" onclick="document.getElementById('registerModal').style.display='none'">×</button>
+    </div>
+    <form method="POST" action="{{ url_for('bins.register_bin') }}" class="auth-form">
+      <div class="form-group">
+        <label class="form-label">Bin ID</label>
+        <input type="text" name="bin_id" class="form-input" placeholder="BIN-006" required pattern="BIN-\d{3}" />
+        <span class="form-hint">Format: BIN-XXX (contoh: BIN-006)</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tipe Sampah</label>
+        <select name="waste_type" class="form-input">
+          <option>Organic Waste</option>
+          <option>Plastic Bin</option>
+          <option>Paper & Cardboard</option>
+          <option>Glass Disposal</option>
+          <option>Hazardous Materials</option>
+          <option>General Waste</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Lokasi</label>
+        <input type="text" name="location" class="form-input" placeholder="Kecamatan, Kota" />
+      </div>
+      <div class="form-group" style="flex-direction:row;align-items:center;gap:10px">
+        <input type="checkbox" name="ai_enabled" id="ai_enabled" checked style="width:18px;height:18px" />
+        <label for="ai_enabled" class="form-label" style="margin:0">Aktifkan AI Monitoring</label>
+      </div>
+      <button type="submit" class="btn btn--primary btn--full">⊕ Daftarkan Bin</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

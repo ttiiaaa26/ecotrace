@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}Beranda{% endblock %}
+
+{% block content %}
+<div class="page-inner">
+  <!-- Page header -->
+  <div class="page-header">
+    <h1 class="page-title">Monitoring Smart Bin</h1>
+    <p class="page-sub">Overview of waste management efficiency across your facilities.</p>
+  </div>
+
+  <!-- Filter tabs -->
+  <div class="tabs" id="binFilter">
+    <button class="tab tab--active" data-filter="all">Semua Bin</button>
+    <button class="tab" data-filter="full">Penuh</button>
+  </div>
+
+  <!-- Bin cards -->
+  <div class="bin-list" id="binList">
+    {% for bin in bins %}
+    <div class="card bin-card" data-capacity="{{ bin.capacity_percent }}" data-status="{{ bin.status }}">
+      <div class="bin-card__header">
+        <div class="bin-card__id-block">
+          <div class="bin-icon bin-icon--{{ bin.icon }}">
+            {% if bin.icon == 'leaf' %}🌿
+            {% elif bin.icon == 'recycle' %}♻️
+            {% elif bin.icon == 'file' %}📄
+            {% elif bin.icon == 'glass' %}🍶
+            {% elif bin.icon == 'warning' %}⚠️
+            {% else %}🗑️{% endif %}
+          </div>
+          <div>
+            <div class="bin-card__id">{{ bin.bin_id }}</div>
+            <div class="bin-card__name">{{ bin.waste_type }}</div>
+          </div>
+        </div>
+        <div class="badge badge--{{ bin.status_color() }}">
+          {% if bin.status_color() == 'ai' %}✦{% elif bin.status_color() == 'danger' %}▲{% elif bin.status_color() == 'offline' %}⊘{% else %}⊞{% endif %}
+          {{ bin.status_label() }}
+        </div>
+      </div>
+
+      {% if bin.status != 'offline' %}
+      <div class="bin-card__capacity">
+        <span class="bin-card__cap-label">Real-time Capacity</span>
+        <span class="bin-card__cap-value" style="color: {{ bin.bar_color() }}">{{ bin.capacity_percent }}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-bar__fill" style="width:{{ bin.capacity_percent }}%; background:{{ bin.bar_color() }}"></div>
+      </div>
+
+      <div class="bin-card__footer">
+        <div class="bin-card__info">
+          {% if bin.capacity_percent >= 80 %}
+            <span class="text-muted small">Next pickup: Today, 14:00</span>
+          {% elif bin.status == 'stable' %}
+            <span class="sync-dot">⬤</span> <span class="text-muted small">Syncing...</span>
+          {% else %}
+            <span class="avatar-stack">JD AS</span>
+          {% endif %}
+        </div>
+
+        {% if bin.capacity_percent >= 80 %}
+        <form method="POST" action="{{ url_for('bins.empty_bin', bin_db_id=bin.id) }}" style="display:inline">
+          <button type="submit" class="btn btn--primary btn--sm">Empty Now</button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('bins.list_bins') }}" class="btn-link">Details →</a>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="bin-card__footer">
+        <span class="text-danger small">Sensor Disconnected</span>
+        <a href="{{ url_for('bins.list_bins') }}" class="btn-link btn-link--green">Reconnect</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Deploy new bin CTA -->
+  <div class="card card--dark deploy-card">
+    <h3 class="deploy-card__title">Deploy New Smart Bin</h3>
+    <p class="deploy-card__sub">Scale your eco-management system by adding a new sensor node.</p>
+    <a href="{{ url_for('bins.list_bins') }}" class="btn btn--green btn--full btn--lg">
+      ⊕ Register Bin
+    </a>
+  </div>
+
+  <!-- Weekly Efficiency Overview -->
+  <div class="card efficiency-card">
+    <h3 class="card-title">
+      <span style="font-size:20px">📊</span> Weekly Efficiency Overview
+    </h3>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-label">WASTE COLLECTED</div>
+        <div class="stat-value">{{ total_kg }} <span class="stat-unit">kg</span></div>
+        <div class="stat-sub text-success">↑ 12% from last week</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">AI ACCURACY</div>
+        <div class="stat-value">{{ ai_accuracy }}<span class="stat-unit">%</span></div>
+        <div class="stat-sub text-success">Stable performance</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">RECYCLING RATE</div>
+        <div class="stat-value">{{ recycling_rate }}<span class="stat-unit">%</span></div>
+        <div class="stat-sub text-success">New high-score!</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">ENERGY SAVED</div>
+        <div class="stat-value">{{ energy_saved }} <span class="stat-unit">kWh</span></div>
+        <div class="stat-sub text-muted">Powered by solar nodes</div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="page-footer">© 2024 EcoTrace Systems. Efficiency Redefined.</footer>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Filter tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('tab--active'));
+    this.classList.add('tab--active');
+    const filter = this.dataset.filter;
+    document.querySelectorAll('.bin-card').forEach(card => {
+      const cap = parseInt(card.dataset.capacity);
+      if (filter === 'full') {
+        card.style.display = cap >= 80 ? '' : 'none';
+      } else {
+        card.style.display = '';
+      }
+    });
+  });
+});
+</script>
+{% endblock %}
